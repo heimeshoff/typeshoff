@@ -225,7 +225,8 @@ func execute_whisper_command_chunk(command: String, audio_file_path: String):
 func parse_whisper_output_chunk(output: Array, audio_file_path: String, command: String):
 	var transcribed_text := ""
 	var used_file := false
-
+	
+	# First try to read from the generated .txt file (cleaner output)
 	if command == "whisper" or command.find("whisper") != -1 and command != "faster-whisper":
 		var txt_file_path := OS.get_user_data_dir().path_join(audio_file_path.get_file() + ".txt")
 		if not FileAccess.file_exists(txt_file_path):
@@ -236,18 +237,79 @@ func parse_whisper_output_chunk(output: Array, audio_file_path: String, command:
 			f.close()
 			used_file = true
 
+	# If no file was found, use console output but clean it up
 	if not used_file:
 		for line in output:
 			if line is String and line.length() > 0:
 				transcribed_text += line + " "
 		transcribed_text = transcribed_text.strip_edges()
 
+	# Clean up the transcribed text to remove timestamps and warnings
+	transcribed_text = clean_whisper_output(transcribed_text)
+
+	# Only update if we have clean transcribed text
 	if transcribed_text.length() > 0:
 		accumulated_text = transcribed_text if accumulated_text.is_empty() else accumulated_text + " " + transcribed_text
 		text_output.text = accumulated_text
-		display_text_at_mouse(accumulated_text)
+		display_text_at_mouse(transcribed_text)  # Show only the new chunk as floating text
+		status_label.text = "Transcribing... [" + transcribed_text + "]"
+	else:
+		# If we got no clean text, there might be an issue - check raw output for debugging
+		var raw_output_preview = ""
+		for line in output:
+			if line is String and line.length() > 0:
+				raw_output_preview += line.substr(0, 50) + "... "
+				break
+		if raw_output_preview.length() > 0:
+			print("Raw whisper output preview: " + raw_output_preview)
 
 	cleanup_chunk_files(audio_file_path)
+
+func clean_whisper_output(raw_text: String) -> String:
+	var lines = raw_text.split("\n")
+	var clean_text = ""
+	
+	for line in lines:
+		line = line.strip_edges()
+		
+		# Skip completely empty lines
+		if line.length() == 0:
+			continue
+			
+		# Skip file paths and Python warnings
+		if line.find("\\") != -1 and line.find(".py") != -1:
+			continue
+			
+		# Skip warning messages
+		if line.find("UserWarning") != -1 or line.find("warnings.warn") != -1:
+			continue
+			
+		# Skip FP16/FP32 messages
+		if line.find("FP16") != -1 or line.find("FP32") != -1:
+			continue
+			
+		# Skip language detection messages
+		if line.find("Detecting language") != -1 or line.find("Detected language") != -1:
+			continue
+			
+		# Skip timestamp lines (format: [00:00.000 --> 00:03.000])
+		if line.begins_with("[") and line.find("-->") != -1:
+			# Check if there's text after the timestamp
+			var timestamp_end = line.find("]")
+			if timestamp_end != -1 and timestamp_end < line.length() - 1:
+				var text_part = line.substr(timestamp_end + 1).strip_edges()
+				if text_part.length() > 0:
+					if clean_text.length() > 0:
+						clean_text += " "
+					clean_text += text_part
+			continue
+			
+		# Add any remaining valid text
+		if clean_text.length() > 0:
+			clean_text += " "
+		clean_text += line
+	
+	return clean_text.strip_edges()
 
 func cleanup_chunk_files(audio_file_path: String):
 	if FileAccess.file_exists(audio_file_path):
@@ -300,10 +362,24 @@ func save_audio_and_transcribe():
 		status_label.text = "Error: No recording available"
 
 func detect_whisper_once():
-	for cmd in ["whisper", "faster-whisper", "python -m whisper", "python3 -m whisper"]:
+	status_label.text = "Detecting Whisper installation..."
+	
+	# Try Python-based commands first since they're most likely to work
+	var python_commands = ["python -m whisper", "python3 -m whisper"]
+	for cmd in python_commands:
 		if check_whisper_installation(cmd):
 			whisper_cmd = cmd
+			status_label.text = "Found Whisper: " + cmd
 			return
+	
+	# Then try standalone commands (these might not be installed)
+	var standalone_commands = ["whisper", "faster-whisper"]
+	for cmd in standalone_commands:
+		if check_whisper_installation(cmd):
+			whisper_cmd = cmd
+			status_label.text = "Found Whisper: " + cmd
+			return
+	
 	status_label.text = "Error: Whisper not found. Try: pip install openai-whisper or faster-whisper"
 
 func run_local_whisper():
@@ -320,8 +396,34 @@ func check_whisper_installation(command: String) -> bool:
 	var parts := command.split(" ")
 	var exe := parts[0]
 	var args: Array = parts.slice(1, parts.size()) if parts.size() > 1 else []
-	args.append("--help")
-	var code := OS.execute(exe, args, output, true, false)
+	
+	# For python-based commands, test module import instead of --help to avoid encoding issues
+	if command.begins_with("python"):
+		if command.find("whisper") != -1:
+			args = ["-c", "import whisper; print('OK')"]
+		else:
+			args.append("--help")
+	else:
+		args.append("--help")
+	
+	# Try to execute the command, but handle errors gracefully
+	var code := -1
+	var error_occurred := false
+	
+	# Capture any execution errors
+	code = OS.execute(exe, args, output, true, false)
+	
+	# If execution failed completely, the command is not available
+	if code == -1:
+		return false
+	
+	# For python whisper module test, check if output contains "OK"
+	if command.begins_with("python") and command.find("whisper") != -1:
+		for line in output:
+			if str(line).find("OK") != -1:
+				return true
+		return false
+	
 	return code == 0
 
 func execute_whisper_command(command: String):
@@ -371,6 +473,9 @@ func parse_whisper_output(output: Array, command: String):
 			if line is String and line.length() > 0:
 				transcribed_text += line + " "
 		transcribed_text = transcribed_text.strip_edges()
+
+	# Clean up the transcribed text to remove timestamps and warnings
+	transcribed_text = clean_whisper_output(transcribed_text)
 
 	if transcribed_text.length() > 0:
 		display_text_at_mouse(transcribed_text)
