@@ -15,9 +15,13 @@ run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[audio]
+
+driver/enable_input=true
+
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/gdterm/plugin.cfg")
+enabled=PackedStringArray()
 
 [rendering]
 
