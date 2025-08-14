@@ -1,0 +1,110 @@
+[gd_scene load_steps=2 format=3 uid="uid://cux7mjxmvp8hs"]
+
+[ext_resource type="Script" uid="uid://b4ongoj8hbkn3" path="res://Main.gd" id="1_0x8vj"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_0x8vj")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -150.0
+offset_right = 200.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Title" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+text = "Typeshoff - Speech to Text"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="ModelContainer" type="VBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="ModelLabel" type="Label" parent="VBoxContainer/ModelContainer"]
+layout_mode = 2
+text = "Whisper Model:"
+
+[node name="ModelOption" type="OptionButton" parent="VBoxContainer/ModelContainer"]
+layout_mode = 2
+
+[node name="HSeparator2" type="HSeparator" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="MicrophoneContainer" type="VBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="MicrophoneLabel" type="Label" parent="VBoxContainer/MicrophoneContainer"]
+layout_mode = 2
+text = "Microphone:"
+
+[node name="MicrophoneOption" type="OptionButton" parent="VBoxContainer/MicrophoneContainer"]
+layout_mode = 2
+
+[node name="HSeparator4" type="HSeparator" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="RecordButton" type="Button" parent="VBoxContainer"]
+layout_mode = 2
+text = "Start Recording"
+
+[node name="StatusLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+text = "Ready to record"
+horizontal_alignment = 1
+
+[node name="PlaybackContainer" type="HBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="PlayButton" type="Button" parent="VBoxContainer/PlaybackContainer"]
+layout_mode = 2
+disabled = true
+text = "Play Recording"
+
+[node name="TestMicButton" type="Button" parent="VBoxContainer/PlaybackContainer"]
+layout_mode = 2
+text = "Test Microphone"
+
+[node name="HSeparator3" type="HSeparator" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="TextOutputContainer" type="VBoxContainer" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="TextOutputLabel" type="Label" parent="VBoxContainer/TextOutputContainer"]
+layout_mode = 2
+text = "Transcribed Text:"
+
+[node name="TextOutput" type="TextEdit" parent="VBoxContainer/TextOutputContainer"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+placeholder_text = "Your transcribed text will appear here..."
+
+[node name="HSeparator5" type="HSeparator" parent="VBoxContainer"]
+layout_mode = 2
+
+[node name="InstructionsLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+text = "Instructions:
+1. Select Whisper model and microphone
+2. Click 'Start Recording' to begin
+3. Speak into your microphone
+4. Click 'Stop Recording' to transcribe
+5. Use 'Play Recording' to hear your audio
+6. Transcribed text appears in the text box"
+autowrap_mode = 2
