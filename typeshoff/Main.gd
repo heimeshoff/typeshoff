@@ -47,8 +47,7 @@ func _ready():
 	microphone_option.item_selected.connect(_on_microphone_selected)
 	
 	temp_audio_path = OS.get_user_data_dir() + "/temp_audio.wav"
-	start_streaming()
-	status_label.text = "Starting voice transcription...\nSpeak into your microphone"
+	status_label.text = "Ready. Press 'Start Streaming' to begin voice transcription."
 
 func setup_model_options():
 	for key in whisper_models.keys():
@@ -141,11 +140,11 @@ func setup_audio_recording():
 	AudioServer.add_bus_effect(record_bus_index, audio_effect_record)
 
 	# Create a microphone player and route it into the "Record" bus
+	# But don't start it yet - wait for user to press "Start Streaming"
 	mic_player = AudioStreamPlayer.new()
 	mic_player.stream = AudioStreamMicrophone.new()
 	mic_player.bus = bus_name
 	add_child(mic_player)
-	mic_player.play()
 
 func setup_streaming():
 	pass
@@ -153,12 +152,16 @@ func setup_streaming():
 func start_streaming():
 	if not whisper_cmd.is_empty():
 		is_streaming = true
+		# Start the microphone player
+		mic_player.play()
 		audio_effect_record.set_recording_active(true)
 		process_streaming_chunks()
 
 func stop_streaming():
 	is_streaming = false
 	audio_effect_record.set_recording_active(false)
+	# Stop the microphone player
+	mic_player.stop()
 
 func process_streaming_chunks():
 	while is_streaming:
